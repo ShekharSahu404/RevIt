@@ -20,6 +20,23 @@ router.post("/webhook/github", (req: Request, res: Response) => {
     const event = req.headers["x-github-event"];
     console.log("github event received:", event);
 
+
+    if (event === "push") {
+        const payload = req.body;
+        const installationId = payload.installation.id;
+        const owner = payload.repository.owner.login;
+        const repo = payload.repository.name;
+        const prNumber = payload.pull_request.number;
+
+        console.log("Owner Detial", installationId, owner, repo, prNumber)
+
+        if (payload.action === "opened" || payload.action === "synchronize") {
+            if (payload.action === "opened") {
+                console.log("Header action is opened")
+            }
+        }
+    }
+
     if (event === "pull_request") {
         const payload = req.body;
         const installationId = payload.installation.id;

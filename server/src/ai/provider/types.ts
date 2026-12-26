@@ -38,5 +38,5 @@ export interface ChatProvider {
 
 /** True for transient upstream errors (rate limit / overload) worth retrying. */
 export function isRetryableStatus(status: number | undefined): boolean {
-    return status === 429 || status === 502 || status === 503 || status === 524 || status === 529 || status === 531;
+    return status === 429 || status === 502 || status === 503 || status === 524 || status === 529;
 }

@@ -27,7 +27,7 @@ router.post("/webhook/github", (req: Request, res: Response) => {
         const owner = payload.repository.owner.login;
         const repo = payload.repository.name;
         const prNumber = payload.pull_request.number;
-
+        console.log(payload.action)
         console.log("Owner Detial", installationId, owner, repo, prNumber)
 
         if (payload.action === "opened" || payload.action === "synchronize") {

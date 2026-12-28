@@ -1,7 +1,7 @@
 import { getSession } from "next-auth/react";
 
 export const API_BASE_URL =
-  process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || "http://localhost:3001";
+  process.env.NEXT_PUBLIC_API_URL || "http://localhost:3005";
 
 export type UserProfile = {
   id: string;

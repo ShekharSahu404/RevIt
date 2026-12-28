@@ -1,0 +1,65 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Repository {
+  id             String     @id @default(cuid())
+  owner          String
+  name           String
+  installationId Int?
+  createdAt      DateTime   @default(now())
+  reviews        PRReview[]
+
+  @@unique([owner, name])
+}
+
+model PRReview {
+  id           String       @id @default(cuid())
+  prNumber     Int
+  prTitle      String?
+  prAuthor     String?
+  commitSHA    String?
+  summary      String?
+  score        Int?
+  repositoryId String
+  createdAt    DateTime     @default(now())
+  repository   Repository   @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  issues       Issue[]
+  tokenUsage   TokenUsage[]
+
+  @@index([repositoryId, prNumber])
+}
+
+model Issue {
+  id        String   @id @default(cuid())
+  reviewId  String
+  file      String
+  line      Int
+  category  String
+  severity  String
+  problem   String
+  fix       String
+  status    String   @default("open")
+  createdAt DateTime @default(now())
+  review    PRReview @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+
+  @@index([reviewId])
+}
+
+model TokenUsage {
+  id           String    @id @default(cuid())
+  reviewId     String?
+  inputTokens  Int       @default(0)
+  outputTokens Int       @default(0)
+  totalTokens  Int       @default(0)
+  source       String    @default("platform")
+  createdAt    DateTime  @default(now())
+  review       PRReview? @relation(fields: [reviewId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+}

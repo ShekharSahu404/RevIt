@@ -1,8 +1,6 @@
+import "dotenv/config";
 import express, { type Request } from "express";
 import githubWebhookRouter from "./routes/github.webhook.js";
-import dotenv from "dotenv";
-
-dotenv.config();
 
 export type RawBodyRequest = Request & { rawBody?: Buffer };
 

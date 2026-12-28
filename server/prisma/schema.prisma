@@ -7,15 +7,49 @@ datasource db {
   provider = "postgresql"
 }
 
+model User {
+  id                  String       @id @default(cuid())
+  githubId            Int          @unique
+  githubUsername      String
+  githubAvatar        String?
+  email               String?
+  plan                String       @default("free")
+  platformReviewsUsed Int          @default(0)
+  createdAt           DateTime     @default(now())
+  repos               Repository[]
+  apiKeys             UserApiKey[]
+  tokenUsage          TokenUsage[]
+}
+
+model UserApiKey {
+  id           String   @id @default(cuid())
+  userId       String
+  name         String
+  provider     String   @default("openrouter") // "openrouter" | "anthropic"
+  model        String?
+  encryptedKey String
+  maskedKey    String
+  createdAt    DateTime @default(now())
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
 model Repository {
-  id             String     @id @default(cuid())
+  id             String       @id @default(cuid())
   owner          String
   name           String
   installationId Int?
-  createdAt      DateTime   @default(now())
+  userId         String?
+  lastIndexedSha String?
+  lastIndexedAt  DateTime?
+  createdAt      DateTime     @default(now())
+  user           User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
   reviews        PRReview[]
+  deployments    Deployment[]
 
   @@unique([owner, name])
+  @@index([userId])
 }
 
 model PRReview {
@@ -36,30 +70,66 @@ model PRReview {
 }
 
 model Issue {
-  id        String   @id @default(cuid())
-  reviewId  String
-  file      String
-  line      Int
-  category  String
-  severity  String
-  problem   String
-  fix       String
-  status    String   @default("open")
-  createdAt DateTime @default(now())
-  review    PRReview @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  id               String   @id @default(cuid())
+  reviewId         String
+  file             String
+  line             Int
+  category         String
+  severity         String
+  problem          String
+  fix              String
+  status           String   @default("open") // open | applied | failed
+  appliedCommitSha String?
+  createdAt        DateTime @default(now())
+  review           PRReview @relation(fields: [reviewId], references: [id], onDelete: Cascade)
 
   @@index([reviewId])
 }
 
 model TokenUsage {
   id           String    @id @default(cuid())
+  userId       String?
   reviewId     String?
   inputTokens  Int       @default(0)
   outputTokens Int       @default(0)
   totalTokens  Int       @default(0)
   source       String    @default("platform")
   createdAt    DateTime  @default(now())
+  user         User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
   review       PRReview? @relation(fields: [reviewId], references: [id], onDelete: SetNull)
 
+  @@index([userId, createdAt])
   @@index([createdAt])
+}
+
+model Deployment {
+  id           String          @id @default(cuid())
+  repositoryId String
+  provider     String
+  status       String
+  deploymentId String
+  prNumber     Int?
+  branch       String?
+  cause        String?
+  file         String?
+  line         Int?
+  fix          String?
+  rawLogs      String?
+  createdAt    DateTime        @default(now())
+  repository   Repository      @relation(fields: [repositoryId], references: [id], onDelete: Cascade)
+  fixes        DeploymentFix[]
+
+  @@index([repositoryId, createdAt])
+}
+
+model DeploymentFix {
+  id           String     @id @default(cuid())
+  deploymentId String
+  status       String     // pending | applied | failed
+  commitSha    String?
+  diff         String?
+  createdAt    DateTime   @default(now())
+  deployment   Deployment @relation(fields: [deploymentId], references: [id], onDelete: Cascade)
+
+  @@index([deploymentId])
 }

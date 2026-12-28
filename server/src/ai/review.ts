@@ -95,8 +95,9 @@ async function _callAI(prompt: string | null, key: AIKeyConfig, usage?: TokenAcc
     const client = createChatProvider(key.provider, key.apiKey);
     const res = await client.complete({
         model: key.model,
-        maxTokens: 4096,
+        maxTokens: 8192,
         temperature: 0,
+        disableReasoning: true,
         system: `You are a normal, thoughtful engineer reviewing a teammate's pull request — knowledgeable, but you don't write like a robot.
 
 Write "summary", "problem", and "fix" the way a real person would leave a comment on a diff: conversational, relatable, specific. Not a formal essay, not a customer-support script.
@@ -177,10 +178,10 @@ type RelevantCodeMatch = {
     score: number
     content: string
     filePath: string
-    nodeType?: string
-    symbolName?: string
-    startLine?: number
-    endLine?: number
+    nodeType?: string | undefined
+    symbolName?: string | undefined
+    startLine?: number | undefined
+    endLine?: number | undefined
 }
 
 function formatRelevantCode(matches: RelevantCodeMatch[]): string {
@@ -199,6 +200,41 @@ function formatRelevantCode(matches: RelevantCodeMatch[]): string {
 }
 
 const MAX_DIFF_CHARS = 80_000;
+
+const IGNORED_DIFF_PATTERNS = [
+    /(?:^|\/)package-lock\.json$/,
+    /(?:^|\/)pnpm-lock\.yaml$/,
+    /(?:^|\/)yarn\.lock$/,
+    /(?:^|\/)bun\.lockb?$/,
+    /(?:^|\/)node_modules\//,
+    /(?:^|\/)dist\//,
+    /(?:^|\/)build\//,
+    /(?:^|\/)\.next\//,
+    /(?:^|\/)generated\/prisma\//,
+    /\.min\.(?:js|css)$/,
+    /\.map$/,
+    /\.svg$/,
+];
+
+export function filterDiff(diff: string): { filteredDiff: string; skippedFiles: string[] } {
+    const parts = diff.split(/^(?=diff --git )/m);
+    const kept: string[] = [];
+    const skippedFiles: string[] = [];
+
+    for (const part of parts) {
+        if (!part.trim()) continue;
+        const headerMatch = part.match(/^diff --git a\/(.+?) b\/(.+?)$/m);
+        const filePath = headerMatch?.[2] ?? headerMatch?.[1];
+
+        if (filePath && IGNORED_DIFF_PATTERNS.some((re) => re.test(filePath))) {
+            skippedFiles.push(filePath);
+            continue;
+        }
+        kept.push(part);
+    }
+
+    return { filteredDiff: kept.join(""), skippedFiles };
+}
 
 export function reviewPrompt(
     diff: string,

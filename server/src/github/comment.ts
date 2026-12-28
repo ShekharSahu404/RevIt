@@ -1,4 +1,5 @@
 export type ReviewIssue = {
+    id?: string;
     file: string;
     line: number;
     category?: string;
@@ -13,6 +14,12 @@ export type ParsedReview = {
     issues?: ReviewIssue[];
 };
 
+export type CommentLinkContext = {
+    repositoryId: string;
+    prNumber: number;
+    usedCodebaseContext?: boolean;
+};
+
 const SEVERITY_ORDER: Record<string, number> = { high: 0, medium: 1, low: 2 };
 const SEVERITY_LABEL: Record<string, string> = {
     high: "Should fix",
@@ -25,7 +32,11 @@ const SEVERITY_EMOJI: Record<string, string> = {
     low: "🟢",
 };
 
-export function formatReviewComment(parsed: ParsedReview): string {
+export function formatReviewComment(
+    parsed: ParsedReview,
+    linkContext?: CommentLinkContext,
+): string {
+    const frontendUrl = process.env.FRONTEND_URL || "http://localhost:3002";
     const issues = parsed.issues ?? [];
     const score = parsed.score ?? "N/A";
 
@@ -36,6 +47,10 @@ export function formatReviewComment(parsed: ParsedReview): string {
     };
 
     let md = `## Code Review\n\n`;
+
+    if (linkContext?.usedCodebaseContext) {
+        md += `> _Context-aware review: pulled related codebase chunks via RAG._\n\n`;
+    }
 
     if (parsed.summary) {
         md += `${parsed.summary}\n\n`;
@@ -76,6 +91,10 @@ export function formatReviewComment(parsed: ParsedReview): string {
 
             if (issue.fix) {
                 lines.push(`_Suggested fix:_ ${issue.fix}`, "");
+                if (issue.id && linkContext) {
+                    const applyUrl = `${frontendUrl}/repo/${linkContext.repositoryId}/pr/${linkContext.prNumber}?issue=${issue.id}`;
+                    lines.push(`[Apply Suggestion →](${applyUrl})`, "");
+                }
             }
 
             lines.push(`</details>`, "");

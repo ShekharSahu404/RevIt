@@ -1,0 +1,38 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-bg-base: #0a0b0e;
+  --color-bg-surface: #111318;
+  --color-bg-raised: #181b22;
+  --color-border-hairline: #232732;
+  --color-text-primary: #eef0f6;
+  --color-text-secondary: #a0a6b8;
+  --color-text-tertiary: #687086;
+  --color-brand: #6366f1;
+  --color-brand-hover: #7578f5;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  background: var(--color-bg-base);
+  color: var(--color-text-primary);
+  min-height: 100%;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #282c38;
+  border-radius: 9999px;
+}

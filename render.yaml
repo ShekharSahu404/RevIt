@@ -1,0 +1,34 @@
+services:
+  - type: web
+    name: revit-server
+    runtime: docker
+    region: singapore
+    plan: free
+    dockerfilePath: ./server/Dockerfile
+    dockerContext: ./server
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: DATABASE_URL_UNPOOLED
+        sync: false
+      - key: REDIS_QUEUE_URL
+        sync: false
+      - key: REDIS_CACHE_URL
+        sync: false
+      - key: GITHUB_SECRET
+        sync: false
+      - key: GITHUB_APP_ID
+        sync: false
+      - key: GITHUB_PRIVATE_KEY
+        sync: false
+      - key: ENCRYPTION_SECRET
+        sync: false
+      - key: OPEN_ROUTER
+        sync: false
+      - key: OPENROUTER_MODEL
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: PINECONE_API_KEY
+        sync: false
